@@ -1,0 +1,7 @@
+# Normalize line endings so the installer and scripts run on any checkout
+# (a Windows edit must not sneak CRLF into a shell script or Python file).
+* text=auto eol=lf
+
+# Vendored images are binary — never touch their bytes.
+*.png binary
+*.jpg binary
