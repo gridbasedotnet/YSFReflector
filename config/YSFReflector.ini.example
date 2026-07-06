@@ -1,0 +1,76 @@
+; ============================================================================
+;  YSFReflector.ini  —  configuration for your private YSF (C4FM) reflector
+; ----------------------------------------------------------------------------
+;  install.sh substitutes the @@TOKENS@@ below. If you copy this file by hand
+;  instead, replace every @@TOKEN@@ yourself and drop it at:
+;      /etc/ysf-reflector/YSFReflector.ini
+;  Restart after any change:  sudo systemctl restart ysf-reflector
+; ============================================================================
+
+[General]
+; Managed by systemd, not by the program — leave 0.
+Daemon=0
+
+[Info]
+; Id: a number 00001–99999.
+;   * PRIVATE / unlisted reflector: pick any unused number and DO NOT register.
+;   * PUBLIC reflector: you MUST register the Id + Name at the current registry,
+;       https://dvref.com/ysf/new   (the old register.ysfreflector.de is defunct
+;       since 2025-06-01) — otherwise it collides with someone else's.
+Id=@@ID@@
+; Name: max 16 chars, shown on gateways/hotspots. e.g. MYLINK
+; Do NOT use a '%' in Name or Description — the config parser treats it specially
+; and the reflector will refuse to start ("Unable to read configuration file").
+Name=@@NAME@@
+; Free-text description (no '%').
+Description=@@DESC@@
+
+[Log]
+; Verbosity — a message at level L is written when the setting is <= L, so:
+;   0 = full/most-verbose, 1 = normal, 2 = very quiet (startup only).
+;   (Setting 0 to "reduce" logs does the OPPOSITE — it maximizes them.)
+; FileLevel controls the log file. DisplayLevel is a no-op in this build (under
+; systemd, console output goes to journald regardless) — leave it as-is.
+DisplayLevel=1
+FileLevel=1
+; Log directory + filename root. With FileRotate=1 the program writes one file
+; per day: <FilePath>/<FileRoot>-YYYY-MM-DD.log  (UTC-dated).
+FilePath=/var/log/YSFReflector
+FileRoot=YSFReflector
+; 1 = the program self-rotates daily (recommended, no logrotate needed).
+; 0 = single growing file — then use the logrotate.d/ysf-reflector config.
+FileRotate=1
+; Extended remote command API (see vendor/pYSFReflector/documentation/API.md).
+; Leave 0 unless you specifically want it.
+EnableExtendedCommands=0
+
+[Network]
+; UDP port the reflector listens on. Gateways/hotspots must target this port.
+; 42000 is a common default; any free UDP port works. Whatever you choose,
+; you must (a) allow it through your firewall and (b) use the SAME number in
+; every gateway's host entry.
+Port=@@PORT@@
+Debug=0
+
+[Block List]
+; Access-control database (see deny.db). This is your APP-LEVEL gate.
+File=/etc/ysf-reflector/deny.db
+; How often (in MINUTES) the reflector re-reads deny.db to pick up edits. So a
+; change to deny.db takes effect within Time minutes on its own — or immediately
+; if you `sudo systemctl restart ysf-reflector` after editing.
+Time=5
+; Callsign filtering mode:
+;    1 = accept anything matching the amateur-callsign regex (default)
+;    0 = no regex check
+;   -1 = WHITELIST-ONLY — reject everyone except the AL: callsigns in deny.db.
+;        This is the strongest app-level lock for a private reflector.
+CheckRE=1
+
+[Protections]
+; Max continuous transmit before the station is cut off [seconds].
+Timeout=240
+; "Wild PTT" flood guard: WildPTTCount keyups inside WildPTTTime seconds ...
+WildPTTTime=5
+WildPTTCount=3
+; ... earns a lockout of this many seconds.
+Treactivate=1800

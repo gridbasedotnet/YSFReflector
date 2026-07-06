@@ -1,0 +1,36 @@
+# ============================================================================
+#  deny.db  —  access-control list for the reflector
+#  Installed to: /etc/ysf-reflector/deny.db   (path set in YSFReflector.ini)
+#  One rule per line. '#' starts a comment. Restart the service after editing.
+# ----------------------------------------------------------------------------
+#  Rule prefixes:
+#    CS:CALL     block a callsign outright
+#    CALL        (bare) same as CS:CALL
+#    GW:NAME     gateway listen-only (they hear, cannot transmit)
+#    GWB:NAME    gateway two-way mute (fully silenced)
+#    IP:203.0.113.4   IP listen-only
+#    IPB:203.0.113.4  IP two-way mute
+#    AL:CALL     ALLOW a callsign  (only meaningful in whitelist mode)
+#
+#  TWO WAYS TO RUN A PRIVATE REFLECTOR (see docs/PRIVATE.md):
+#
+#  1) Blacklist mode  (CheckRE=1 in YSFReflector.ini) — default.
+#     Anyone with a valid callsign can connect; you block bad actors here.
+#
+#  2) Whitelist mode  (CheckRE=-1 in YSFReflector.ini) — strongest lock.
+#     EVERYONE is rejected EXCEPT the AL: callsigns listed below. Add one
+#     AL: line per member of your group. This, combined with a firewall/VPN
+#     that limits who can even reach the UDP port, is belt-and-suspenders.
+#     IMPORTANT: list the BARE BASE callsign only (no -SSID/suffix). The
+#     reflector strips suffixes before matching, so AL:W1ABC already admits
+#     W1ABC, W1ABC-7, W1ABC/P, ...; an entry like AL:W1ABC-7 is INERT and a
+#     member listed only that way is silently rejected.
+# ============================================================================
+
+# --- Whitelist entries (used when CheckRE=-1). Replace with your group's calls:
+# AL:W1ABC
+# AL:K2DEF
+
+# --- Blacklist examples (used when CheckRE=1). Uncomment/edit as needed:
+# CS:N0BAD
+# IPB:203.0.113.7

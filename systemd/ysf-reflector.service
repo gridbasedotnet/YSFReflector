@@ -1,0 +1,27 @@
+[Unit]
+Description=YSF (C4FM) Reflector
+Documentation=https://github.com/gridbasedotnet/YSFReflector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Runs as an unprivileged system user created by install.sh (default: mmdvm).
+User=@@USER@@
+Group=@@GROUP@@
+ExecStartPre=/bin/sleep 1
+# @@PYTHON@@ is resolved by install.sh to the same python3 it version-checks/patches.
+ExecStart=@@PYTHON@@ /opt/ysf-reflector/YSFReflector /etc/ysf-reflector/YSFReflector.ini
+Restart=always
+RestartSec=3
+
+# --- hardening (safe defaults; loosen only if something legitimately breaks) ---
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+# The reflector only needs to write its log directory.
+ReadWritePaths=/var/log/YSFReflector
+
+[Install]
+WantedBy=multi-user.target

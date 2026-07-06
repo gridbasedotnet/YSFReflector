@@ -1,0 +1,33 @@
+# ============================================================================
+#  How a gateway/hotspot points at YOUR reflector
+# ----------------------------------------------------------------------------
+#  Your reflector is unlisted, so it is NOT in the YSFHosts.txt that every
+#  Pi-Star/WPSD hotspot downloads. You add it as a CUSTOM host entry that
+#  survives host-file updates.
+#
+#  FORMAT (semicolon-separated, one line):
+#    <ID>;<NAME>;<DESCRIPTION>;<REFLECTOR_IP>;<PORT>;<OPTIONS>;
+#
+#    ID           your reflector Id from YSFReflector.ini (e.g. 54321)
+#    NAME         your reflector Name, <=16 chars (e.g. MYLINK) — must be UNIQUE
+#                 in the host list; this is what you dial/select on the gateway.
+#    DESCRIPTION  free text
+#    REFLECTOR_IP the address the GATEWAY reaches the reflector at:
+#                   * same LAN as the reflector -> its LAN IP (e.g. 192.0.2.10)
+#                   * remote over a VPN/tailnet -> the reflector's VPN IP
+#    PORT         the reflector's UDP port (must match YSFReflector.ini)
+#    OPTIONS      leave 000
+#
+#  EXAMPLE (replace all values):
+54321;MYLINK;My Private Link;192.0.2.10;42000;000;
+
+#  --- On a Pi-Star / WPSD hotspot, make it persistent -----------------------
+#  Put the line above in  /root/YSFHosts.txt  (it is appended on every host-file
+#  reload, so a normal update won't wipe it), then set the gateway to auto-link:
+#      /etc/ysfgateway   ->   Startup=MYLINK
+#  Restart the YSF gateway (or reboot). The dashboard's "YSF Network" should
+#  then show MYLINK.
+#
+#  --- On the radio ----------------------------------------------------------
+#  Tune to the hotspot's frequency, simplex, DN (digital narrow) mode, DG-ID 00.
+#  Key up — you are on the reflector, relayed to every other linked node.

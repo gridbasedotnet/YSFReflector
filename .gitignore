@@ -1,0 +1,11 @@
+# Local / runtime — never commit
+*.log
+*.tmp
+*.swp
+.DS_Store
+
+# If you keep a filled-in config for your own deployment, keep it OUT of git
+# so your reflector Id/Name/IPs and members' callsigns don't get published:
+/YSFReflector.ini
+/deny.db
+*.local.ini

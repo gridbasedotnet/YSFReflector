@@ -1,0 +1,14 @@
+# Optional — ONLY use this if you set FileRotate=0 in YSFReflector.ini
+# (single growing log file). With the default FileRotate=1 the program
+# self-rotates daily and you want scripts/prune-logs.sh instead.
+#
+# Install:  sudo cp logrotate.d/ysf-reflector /etc/logrotate.d/ysf-reflector
+/var/log/YSFReflector/YSFReflector.log {
+    weekly
+    rotate 4
+    compress
+    delaycompress
+    copytruncate
+    missingok
+    notifempty
+}
