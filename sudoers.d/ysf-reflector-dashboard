@@ -1,0 +1,5 @@
+# Installed by install.sh to /etc/sudoers.d/ysf-reflector-dashboard (mode 0440).
+# Lets the dashboard user RESTART ONLY the reflector service — nothing else.
+# (`restart` also starts a stopped service, so that single verb is all the GUI needs.)
+# @@USER@@ and @@SYSTEMCTL@@ are substituted by install.sh; validated with `visudo -cf`.
+@@USER@@ ALL=(root) NOPASSWD: @@SYSTEMCTL@@ restart ysf-reflector.service

@@ -35,6 +35,11 @@ voice/data mode and an analog-FM fallback; you don't need them here.)
 So: **you** run a reflector; **each member** runs their own hotspot+radio and points
 their gateway at your reflector. A repeater with a YSF gateway can point at it too.
 
+> **No radio? Fine for tinkering.** A software client like **DroidStar** (runs on a
+> PC/phone) connects straight to the reflector over IP — no hotspot, no RF, no
+> transmitter. Same reflector, same host-list entry. This is the easiest way to just
+> experiment with the plumbing.
+
 ## How gateways find a reflector: the host list
 
 Every Pi-Star/WPSD hotspot downloads a big `YSFHosts.txt`. Each line is:
@@ -74,11 +79,13 @@ networks; a YSF reflector only bridges YSF.
 - **iu5jae/pYSFReflector3** — a multi-stream / DG-ID-managed sibling. Use that one
   instead only if you need several DG-ID-segregated streams on one instance.
 
-## Legal (US)
+## Legal / responsibility
 
-You and every member must be **licensed amateurs transmitting under your own callsigns**.
-Under **47 CFR §97.113**, you may **not encrypt or obscure the meaning** of amateur
-transmissions. "Private" here therefore means **unlisted + access-controlled**, never
-*encrypted*. Keep it legal: restrict who can connect, don't scramble the audio.
+If you connect **radios transmitting over the air**, this is amateur radio: licensed
+operators, own callsigns, and (US) **no encryption or obscuring** of a message's meaning
+(47 CFR §97.113). So a "private" link means **unlisted + access-controlled**, never
+*encrypted* — restrict who can connect, don't scramble the audio. Used purely over IP
+(software clients, no transmitter) no license is involved; it's just apps on a network.
+Either way, knowing the rules where you are is on you.
 
 → Links for all of the above are in the main `README.md` (References).

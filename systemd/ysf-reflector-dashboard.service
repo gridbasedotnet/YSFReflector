@@ -1,0 +1,29 @@
+[Unit]
+Description=YSF Reflector web dashboard (localhost)
+Documentation=https://github.com/gridbasedotnet/YSFReflector
+After=network.target ysf-reflector.service
+
+[Service]
+Type=simple
+User=@@USER@@
+Group=@@GROUP@@
+Environment=YSF_DASH_BIND=127.0.0.1
+Environment=YSF_DASH_PORT=@@DASHPORT@@
+Environment=YSF_CONF_DIR=/etc/ysf-reflector
+Environment=YSF_LOG_DIR=/var/log/YSFReflector
+Environment=YSF_SERVICE=ysf-reflector.service
+ExecStart=@@PYTHON@@ /opt/ysf-reflector/dashboard/server.py
+Restart=always
+RestartSec=3
+
+# Hardening. NOTE: NoNewPrivileges is intentionally NOT set — the dashboard escalates
+# via one narrow sudoers rule (systemctl restart of the reflector only), which
+# NoNewPrivileges would block. Everything else is locked down.
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+# It only writes the reflector's config dir (edits Name/port/CheckRE/allow-list).
+ReadWritePaths=/etc/ysf-reflector
+
+[Install]
+WantedBy=multi-user.target

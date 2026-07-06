@@ -57,8 +57,21 @@ What the installer does (idempotent — safe to re-run):
 | Runs as user | `mmdvm` (override with `YSF_USER=`) |
 
 It also creates the service user, applies the Python-<3.11 compatibility patch if needed,
-and enables the service on boot. It will **not** start the service while the config still
-has `@@` placeholders.
+enables the service on boot, and installs the **web dashboard**. It will **not** start the
+reflector while the config still has `@@` placeholders.
+
+### From here on, you can just use the dashboard
+
+The easiest path is the local web GUI — name your reflector, pick who can connect, open the
+port, and copy your hand-out line, all in a browser. It's localhost-only; reach it with an
+SSH tunnel:
+
+```bash
+ssh -L 8073:127.0.0.1:8073 <user>@<reflector-host>   # then open http://127.0.0.1:8073
+```
+
+Everything below is the **command-line equivalent** if you'd rather not use the GUI. GUI
+walkthrough: [`DASHBOARD.md`](DASHBOARD.md).
 
 ## 3. Open the port (you do this — the installer never touches your firewall)
 
@@ -107,6 +120,10 @@ if same network, VPN/tailnet IP if remote). On **Pi-Star / WPSD** they put that 
 
 On the **radio**: hotspot frequency, simplex, **DN** mode, **DG-ID 00**. Key up — you're
 on the reflector, and everything you say is relayed to every other linked node.
+
+**No radio? (pure tinkering)** A software client like **DroidStar** (PC/phone) connects
+straight over IP — pick "YSF", enter your reflector's host/IP and port (the same values as
+the host-list entry), and connect. No hotspot, no RF, no transmitter.
 
 ## 6. Day-to-day
 

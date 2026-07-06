@@ -3,6 +3,8 @@
 *.tmp
 *.swp
 .DS_Store
+__pycache__/
+*.pyc
 
 # If you keep a filled-in config for your own deployment, keep it OUT of git
 # so your reflector Id/Name/IPs and members' callsigns don't get published:

@@ -39,6 +39,8 @@ UNIT=/etc/systemd/system/ysf-reflector.service
 YSF_USER=${YSF_USER:-mmdvm}
 YSF_GROUP=${YSF_GROUP:-$YSF_USER}
 YSF_PORT=${YSF_PORT:-42000}
+YSF_DASHBOARD=${YSF_DASHBOARD:-1}     # set 0 to skip the web GUI
+YSF_DASH_PORT=${YSF_DASH_PORT:-8073}  # localhost port for the web GUI
 # Description defaults to the name, so a one-liner with just ID+NAME still auto-starts.
 YSF_DESC=${YSF_DESC:-${YSF_NAME:-}}
 FORCE_CONFIG=0
@@ -152,6 +154,45 @@ else
     || c_r "reflector failed to start — check: journalctl -u ysf-reflector -n 40"
 fi
 
+# ---- 7b. web dashboard (optional; localhost-only GUI) ----------------------
+DASH_UNIT=/etc/systemd/system/ysf-reflector-dashboard.service
+DASH_SUDO=/etc/sudoers.d/ysf-reflector-dashboard
+if [ "$YSF_DASHBOARD" != "0" ]; then
+  echo "$YSF_DASH_PORT" | grep -Eq '^[0-9]{1,5}$' && [ "$YSF_DASH_PORT" -ge 1 ] && [ "$YSF_DASH_PORT" -le 65535 ] \
+    || die "YSF_DASH_PORT must be 1-65535"
+  install -d -m 0755 "$APP_DIR/dashboard"
+  install -m 0644 "$REPO_DIR/dashboard/server.py"  "$APP_DIR/dashboard/server.py"
+  install -m 0644 "$REPO_DIR/dashboard/index.html" "$APP_DIR/dashboard/index.html"
+  # Let the unprivileged dashboard user edit the reflector config it manages.
+  chgrp -R "$YSF_GROUP" "$CONF_DIR"
+  chmod 0775 "$CONF_DIR"
+  chmod 0664 "$CONF_DIR/YSFReflector.ini" "$CONF_DIR/deny.db"
+  # GUI access token — the real credential for the dashboard. (Generated with Python's
+  # `secrets`; a `tr|head` pipe would SIGPIPE-abort the installer under `set -o pipefail`.)
+  if [ ! -s "$CONF_DIR/dashboard.token" ]; then
+    "$PYBIN" -c 'import secrets;print(secrets.token_hex(20))' > "$CONF_DIR/dashboard.token"
+  fi
+  chown "$YSF_USER:$YSF_GROUP" "$CONF_DIR/dashboard.token"; chmod 0640 "$CONF_DIR/dashboard.token"
+  # Narrow sudoers: the dashboard may (re)start ONLY the reflector — validated before install.
+  SYSTEMCTL="$(command -v systemctl || echo /usr/bin/systemctl)"
+  tmpsudo=$(mktemp)
+  sed -e "s|@@USER@@|${YSF_USER}|g" -e "s|@@SYSTEMCTL@@|${SYSTEMCTL}|g" \
+      "$REPO_DIR/sudoers.d/ysf-reflector-dashboard" > "$tmpsudo"
+  if visudo -cf "$tmpsudo" >/dev/null 2>&1; then
+    install -m 0440 "$tmpsudo" "$DASH_SUDO"; c_g "==> installed dashboard sudoers rule (restart-only)"
+  else
+    c_r "sudoers validation failed — GUI 'Restart' button disabled; restart by hand after config edits"
+  fi
+  rm -f "$tmpsudo"
+  sed -e "s|@@USER@@|$(esc "$YSF_USER")|g" -e "s|@@GROUP@@|$(esc "$YSF_GROUP")|g" \
+      -e "s|@@PYTHON@@|$(esc "$PYBIN")|g" -e "s|@@DASHPORT@@|${YSF_DASH_PORT}|g" \
+      "$REPO_DIR/systemd/ysf-reflector-dashboard.service" > "$DASH_UNIT"
+  systemctl daemon-reload
+  systemctl enable  ysf-reflector-dashboard.service >/dev/null 2>&1 || true
+  systemctl restart ysf-reflector-dashboard.service || c_r "dashboard failed to start — journalctl -u ysf-reflector-dashboard"
+  c_g "==> web dashboard on http://127.0.0.1:${YSF_DASH_PORT} (localhost only)"
+fi
+
 # ---- 8. firewall reminder (printed, never auto-applied) --------------------
 echo
 c_y "FIREWALL: the reflector listens on UDP ${YSF_PORT}. It is NOT reachable until"
@@ -162,8 +203,22 @@ else echo "    (nftables) add:  udp dport ${YSF_PORT} accept   to your input cha
 fi
 c_y "For a PRIVATE reflector, prefer allowing only your VPN/tailnet — see docs/PRIVATE.md."
 
+if [ "$YSF_DASHBOARD" != "0" ]; then
+  DASH_TOKEN=$(cat "$CONF_DIR/dashboard.token" 2>/dev/null || echo "")
+  echo
+  c_g "DASHBOARD (GUI): localhost-only for safety. From here on you can do everything in the browser."
+  echo "  • On this machine:   http://127.0.0.1:${YSF_DASH_PORT}/#${DASH_TOKEN}"
+  echo "  • From your laptop:  ssh -L ${YSF_DASH_PORT}:127.0.0.1:${YSF_DASH_PORT} <user>@<this-host>"
+  echo "                       then open  http://127.0.0.1:${YSF_DASH_PORT}/#${DASH_TOKEN}"
+  if command -v tailscale >/dev/null && tailscale ip -4 >/dev/null 2>&1; then
+    echo "  • Over Tailscale:    sudo tailscale serve --bg ${YSF_DASH_PORT}   (then browse your MagicDNS name)"
+  fi
+  echo "  • Access token:      ${DASH_TOKEN}"
+  c_y "    Keep that token private — it's the key to the control panel."
+fi
+
 echo
 c_g "Done. Next:"
-echo "  • Health check:   ./scripts/healthcheck.sh"
-echo "  • Point a gateway/hotspot at it:  see examples/YSFHosts.txt.entry"
-echo "  • Make it private:  docs/PRIVATE.md   |   Concepts: docs/CONCEPTS.md"
+echo "  • Open the GUI (above) — set your name, choose who can connect, get your hand-out line."
+echo "  • CLI health check:   ./scripts/healthcheck.sh"
+echo "  • Make it private:    docs/PRIVATE.md   |   Concepts: docs/CONCEPTS.md   |   GUI help: docs/DASHBOARD.md"

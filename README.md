@@ -1,18 +1,23 @@
 # YSFReflector — your own private YSF (C4FM) reflector, the easy way
 
 Clone it, run one script, and you have a self-hosted **Yaesu System Fusion** reflector —
-a private RoIP voice bridge for your own radios and your group. Built for hams who want a
-link they control, not a public one.
+a private **RoIP** (radio-over-IP) voice bridge you fully control. After install, everything
+is driven from a small **local web dashboard**: name your reflector, choose who can connect,
+watch who's linked, and copy the exact line to hand out. Connect with real **C4FM radios**,
+or with a **software client** (e.g. DroidStar) for pure no-radio tinkering.
 
-> **Ham radio only.** You and everyone who connects must be a **licensed amateur**
-> operating under their own callsign. This is **not encrypted** and must not be — see
-> [Legal](#legal).
+> **Know your local RF laws.** If you connect **radios transmitting over the air**, that's
+> amateur radio — licensed operators, own callsigns, and (in the US) **no encryption**
+> (47 CFR §97.113). Used purely over IP (software clients, no transmitter) it's just apps
+> talking on a network. Either way, how you use it is on you — see [Legal](#legal).
 
 ## What this is
 
 This repo wraps the excellent **[iu5jae/pYSFReflector]** (a Python 3 YSF reflector) with:
 
-- a one-command **installer** (systemd service, service user, log dir, config — idempotent),
+- a **local web dashboard** to run the whole thing from a browser
+  ([`docs/DASHBOARD.md`](docs/DASHBOARD.md)) — localhost-only, no dependencies,
+- a one-command **installer** (systemd service, service user, log dir, config, dashboard — idempotent),
 - an **automatic Python-<3.11 compatibility patch** (the `datetime.UTC` gotcha),
 - a **genericized, commented config** template + access-list template,
 - a **health-check** script and a **log-pruner**,
@@ -28,17 +33,24 @@ The reflector daemon itself is **vendored** under `vendor/pYSFReflector/` (pinne
 ```bash
 git clone https://github.com/gridbasedotnet/YSFReflector.git
 cd YSFReflector
-sudo YSF_ID=54321 YSF_NAME=MYLINK YSF_DESC="My private link" YSF_PORT=42000 ./install.sh
-sudo ufw allow 42000/udp        # open the port yourself (installer never touches the firewall)
-./scripts/healthcheck.sh
+sudo ./install.sh              # installs the reflector AND the web dashboard
 ```
 
-Then hand each member a custom host entry (see
-[`examples/YSFHosts.txt.entry`](examples/YSFHosts.txt.entry)) and they point their
-Pi-Star/WPSD hotspot at you. Full walkthrough: [`docs/SETUP.md`](docs/SETUP.md).
+Then open the dashboard and do everything else in the browser. It's localhost-only, so
+reach it from your laptop with an SSH tunnel:
 
-Prefer to configure after installing? Just `sudo ./install.sh`, edit
-`/etc/ysf-reflector/YSFReflector.ini`, then `sudo systemctl start ysf-reflector`.
+```bash
+ssh -L 8073:127.0.0.1:8073 <user>@<reflector-host>   # then browse http://127.0.0.1:8073
+```
+
+In the GUI: set your **Name + ID**, choose **who can connect**, open the **UDP port** (or
+connect Tailscale), and copy the **hand-out line** for your group. Full walkthrough:
+[`docs/SETUP.md`](docs/SETUP.md) · GUI details: [`docs/DASHBOARD.md`](docs/DASHBOARD.md).
+
+Prefer the command line? Pass it all up front instead:
+```bash
+sudo YSF_ID=54321 YSF_NAME=MYLINK YSF_DESC="My private link" YSF_PORT=42000 ./install.sh
+```
 
 ## What gets installed where
 
@@ -101,10 +113,13 @@ member's hotspot + radio provides the RF. See [`docs/CONCEPTS.md`](docs/CONCEPTS
 
 ## Legal
 
-Amateur radio service. All participants must hold a valid amateur license and identify
-with their own callsign. Under **47 CFR §97.113(a)(4)** you may not transmit messages
-"encoded for the purpose of obscuring their meaning." Keep the link **unlisted and
-access-controlled, not encrypted**. You are responsible for your own compliance.
+This is a networking tool. **The moment you key a radio on the air through it, that's
+amateur radio** — in the US and most places that means a valid license, your own callsign,
+and **no encryption** (47 CFR §97.113(a)(4) bars "messages encoded for the purpose of
+obscuring their meaning"), so keep a private link **unlisted and access-controlled, not
+encrypted**. Used purely over IP — software clients, no transmitter — no license is
+involved; it's apps on a network. Either way, **you** are responsible for how you use it
+and for the rules where you are.
 
 [iu5jae/pYSFReflector]: https://github.com/iu5jae/pYSFReflector
 [G4KLX YSFReflector]: https://github.com/g4klx/YSFClients

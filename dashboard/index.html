@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YSF Reflector — Control Panel</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#fff; --ink:#1a2027; --mut:#5b6b7a; --line:#dde3ea;
+    --accent:#1667d6; --ok:#1a9e57; --bad:#d33; --warn:#c67a00; --chip:#eef2f7;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#11151a; --card:#1a2028; --ink:#e6edf3; --mut:#9bacbd; --line:#2a333d;
+          --accent:#4d9bff; --ok:#3ecb7f; --bad:#ff6b6b; --warn:#e0a54a; --chip:#232c36;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px}
+  .wrap{max-width:920px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 2px;display:flex;align-items:center;gap:10px}
+  .sub{color:var(--mut);font-size:13px;margin:0 0 16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+  .card .hint{color:var(--mut);font-size:12.5px;margin:2px 0 10px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+    padding:3px 9px;border-radius:999px;background:var(--chip)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}
+  .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)}
+  label{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 3px}
+  input[type=text],input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line);
+    border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:120px}
+  button{cursor:pointer;border:1px solid var(--line);background:var(--chip);color:var(--ink);
+    padding:8px 12px;border-radius:8px;font-size:13.5px;font-weight:600}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.ghost{background:transparent}
+  button:active{transform:translateY(1px)}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);
+    border-radius:9px;margin:7px 0;cursor:pointer}
+  .opt.sel{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+  .opt b{display:block} .opt small{color:var(--mut)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+  .cmd{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);
+    border-radius:8px;padding:8px 10px;margin:6px 0}
+  .cmd code{flex:1;overflow-x:auto;white-space:nowrap}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:var(--chip);border-radius:7px;padding:4px 8px;font-size:12.5px;display:flex;gap:6px;align-items:center}
+  .chip button{padding:0 4px;background:transparent;border:none;color:var(--bad);font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td{padding:4px 6px;border-bottom:1px solid var(--line)}
+  .muted{color:var(--mut)} .warn{color:var(--warn)}
+  .steps{list-style:none;padding:0;margin:0}
+  .steps li{display:flex;gap:9px;align-items:flex-start;padding:5px 0}
+  .steps .mk{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:0 0 auto;margin-top:2px}
+  .steps .mk.done{background:var(--ok);border-color:var(--ok)}
+  .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);
+    color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+  .toast.show{opacity:1}
+  .full{grid-column:1/-1}
+  .err{color:var(--bad);font-size:12.5px;margin-top:4px;min-height:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📡 YSF Reflector <span id="svc" class="pill"><span class="dot"></span>…</span></h1>
+  <p class="sub">Your private reflector's control panel. Changes to access + allow-list apply within a
+    minute; name/port changes need a restart (button below).</p>
+
+  <div class="card full" id="guideCard">
+    <h2>🚀 Setup guide <button class="ghost" style="margin-left:auto;font-size:12px" onclick="toggleGuide()">show/hide</button></h2>
+    <div id="guide">
+      <ol class="steps" id="steps"></ol>
+      <p class="hint">This checklist ticks itself off as you complete each step. Full docs are in the
+        repo's <span class="mono">docs/</span> folder (SETUP, PRIVATE, GOTCHAS).</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- IDENTITY -->
+    <div class="card">
+      <h2>🪪 Your reflector</h2>
+      <div class="hint">The name + number that identify your reflector. Pick any unused 5-digit ID for a
+        private/unlisted reflector — don't register it anywhere.</div>
+      <div class="row">
+        <div><label>Name (≤16, shown to users)</label><input id="f_name" type="text" maxlength="16"></div>
+        <div><label>ID (5 digits)</label><input id="f_id" type="text" maxlength="5"></div>
+      </div>
+      <div class="row">
+        <div style="flex:2"><label>Description</label><input id="f_desc" type="text" maxlength="40"></div>
+        <div><label>UDP port</label><input id="f_port" type="number" min="1" max="65535"></div>
+      </div>
+      <div class="err" id="e_id"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" onclick="saveIdentity()">Save</button>
+      </div>
+    </div>
+
+    <!-- ACCESS -->
+    <div class="card">
+      <h2>🔐 Who can connect?</h2>
+      <div class="hint">This is the reflector's built-in gate (the <span class="mono">CheckRE</span> setting).</div>
+      <div class="opt" data-mode="1"  onclick="setAccess('1')"><span></span><span>
+        <b>Anyone with a valid-format callsign</b><small>Default. Accepts any callsign-shaped ID; no real license check.</small></span></div>
+      <div class="opt" data-mode="-1" onclick="setAccess('-1')"><span></span><span>
+        <b>Only people on my allow-list</b><small>Strongest. Rejects everyone except the callsigns you list below.</small></span></div>
+      <div class="opt" data-mode="0"  onclick="setAccess('0')"><span></span><span>
+        <b>No restriction — anyone/anything</b><small class="warn">⚠ Any string connects. Only sane behind a VPN/firewall.</small></span></div>
+
+      <label style="margin-top:12px">Allow-list (bare base callsign — covers all -SSID suffixes)</label>
+      <div class="row">
+        <input id="f_allow" type="text" placeholder="e.g. W1ABC" maxlength="12"
+          onkeydown="if(event.key==='Enter')addAllow()">
+        <button onclick="addAllow()" style="flex:0 0 auto">Add</button>
+      </div>
+      <div class="err" id="e_allow"></div>
+      <div class="chips" id="allowChips" style="margin-top:8px"></div>
+    </div>
+
+    <!-- LINK STATUS -->
+    <div class="card">
+      <h2>🔗 Link status</h2>
+      <div class="hint">Live from the reflector's log.</div>
+      <div><b>Connected now:</b> <span id="linked" class="mono muted">—</span></div>
+      <table id="calls" style="margin-top:8px"><tbody><tr><td class="muted">Loading…</td></tr></tbody></table>
+    </div>
+
+    <!-- CONNECTIVITY -->
+    <div class="card">
+      <h2>🌐 Let people reach it</h2>
+      <div class="hint">The reflector listens on UDP <b id="c_port">…</b>. Pick ONE path:</div>
+      <b>Option A — open the UDP port (public)</b>
+      <div class="cmd"><code id="fwcmd" class="mono">…</code><button onclick="copy('fwcmd')">Copy</button></div>
+      <div id="listen" class="hint">…</div>
+      <b style="display:block;margin-top:10px">Option B — private via Tailscale (recommended)</b>
+      <div id="tsbox" class="hint">…</div>
+    </div>
+
+    <!-- HANDOUT -->
+    <div class="card full">
+      <h2>📨 Hand this to each person</h2>
+      <div class="hint">They add this line to their hotspot/client's custom host list (Pi-Star/WPSD:
+        <span class="mono">/root/YSFHosts.txt</span>, then <span class="mono">Startup=</span> your name),
+        or type these values into a software client (DroidStar). Radio: DN mode, DG-ID 00.</div>
+      <div id="handout"></div>
+    </div>
+  </div>
+
+  <div class="card full" style="margin-top:14px;display:flex;align-items:center;gap:12px">
+    <b>Apply changes</b>
+    <span class="hint" style="margin:0;flex:1">Name/ID/port changes take effect after a restart.</span>
+    <button class="primary" onclick="restart()">Restart reflector</button>
+  </div>
+</div>
+<div id="unlock" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;align-items:center;justify-content:center">
+  <div class="card" style="max-width:400px;width:92%">
+    <h2>🔒 Enter access token</h2>
+    <div class="hint">Shown by the installer. On the reflector host you can also run:
+      <span class="mono">sudo cat /etc/ysf-reflector/dashboard.token</span></div>
+    <div class="row"><input id="tokin" type="password" placeholder="access token"
+      onkeydown="if(event.key==='Enter')unlock()">
+      <button class="primary" style="flex:0 0 auto" onclick="unlock()">Unlock</button></div>
+    <div class="err" id="tokerr"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// The page carries NO token. Grab it from the URL fragment (#<token> or #token=<token>)
+// the installer prints, else fall back to the session or the unlock prompt.
+let TOKEN = sessionStorage.getItem('ysftok') || '';
+(function(){
+  const m = (location.hash||'').replace(/^#/,'').match(/(?:token=)?([A-Za-z0-9]{8,})/);
+  if(m){ TOKEN=m[1]; try{sessionStorage.setItem('ysftok',TOKEN);}catch(e){} history.replaceState(null,'',location.pathname); }
+})();
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+let ST=null;
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
+function copy(id){const el=document.getElementById(id);navigator.clipboard.writeText(el.textContent).then(()=>toast('Copied'));}
+function toggleGuide(){const g=$('#guide');g.style.display=g.style.display==='none'?'':'none';}
+
+async function api(path,body){
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-YSF-Token':TOKEN},body:JSON.stringify(body||{})});
+  const j=await r.json().catch(()=>({ok:false,err:'bad response'}));
+  return {status:r.status,j};
+}
+
+function showUnlock(){const u=$('#unlock');u.style.display='flex';const i=$('#tokin');if(i)i.focus();}
+function hideUnlock(){$('#unlock').style.display='none';}
+function unlock(){const v=$('#tokin').value.trim();if(!v)return;TOKEN=v;try{sessionStorage.setItem('ysftok',TOKEN);}catch(e){}load();}
+async function load(){
+  let r;
+  try{ r=await fetch('/api/status',{cache:'no-store',headers:{'X-YSF-Token':TOKEN}}); }
+  catch(e){ return; }
+  if(r.status===403){ $('#tokerr').textContent = TOKEN ? 'That token was not accepted.' : ''; showUnlock(); return; }
+  try{ ST=await r.json(); }catch(e){ return; }
+  if(!ST||ST.ok===false){$('#svc').innerHTML='<span class="dot bad"></span>error';return;}
+  hideUnlock(); render();
+}
+function render(){
+  const s=ST.service, id=ST.identity, ac=ST.access;
+  // service pill
+  const up=s.active;
+  $('#svc').innerHTML=`<span class="dot ${up?'ok':'bad'}"></span>${up?'running':'stopped'}`;
+  // identity (only fill if not focused, so typing isn't clobbered)
+  fill('f_name',id.name); fill('f_id',id.id); fill('f_desc',id.description); fill('f_port',id.port);
+  $('#c_port').textContent=id.port; $('#fwcmd').textContent=ST.firewall.cmd;
+  // access radios
+  $$('.opt').forEach(o=>o.classList.toggle('sel',o.dataset.mode===String(ac.checkre)));
+  // allow chips
+  $('#allowChips').innerHTML=ac.allow.length?ac.allow.map(c=>
+    `<span class="chip mono">${esc(c)}<button title="remove" onclick="rmAllow('${esc(c)}')">✕</button></span>`).join('')
+    :'<span class="muted" style="font-size:12.5px">none listed</span>';
+  // link
+  $('#linked').textContent=ST.link.linked.length?ST.link.linked.join(', '):'nobody';
+  $('#calls').innerHTML='<tbody>'+(ST.link.calls.length?ST.link.calls.map(c=>
+    `<tr><td class="mono">${esc(c.time)}</td><td>${esc(c.who)}</td></tr>`).join(''):'<tr><td class="muted">No calls logged yet.</td></tr>')+'</tbody>';
+  // listening
+  const li=s.listening;
+  $('#listen').innerHTML = li===true?'<span class="mono" style="color:var(--ok)">✓ port is open and listening</span>'
+    : li===false?'<span class="mono warn">not reachable yet — run the command above</span>':'<span class="muted">listener state unknown</span>';
+  // tailscale
+  const ts=ST.tailscale;
+  $('#tsbox').innerHTML = !ts.installed
+    ? 'Tailscale not installed. Install it (tailscale.com/download), run <span class="mono">sudo tailscale up</span>, then hand out your tailnet address — no port to open.'
+    : ts.up ? `Tailscale is up at <b class="mono">${esc(ts.ip)}</b>. Give people the Tailscale host-entry below; add their node to your tailnet to grant access, remove it to revoke.`
+            : 'Tailscale installed but not connected. Run <span class="mono">sudo tailscale up</span>.';
+  // handout
+  $('#handout').innerHTML=ST.handout.map(h=>
+    `<div style="margin:8px 0"><div class="muted" style="font-size:12.5px">${esc(h.label)} (${esc(h.ip)})</div>
+     <div class="cmd"><code class="mono" id="ho_${esc(h.ip)}">${esc(h.entry)}</code>
+     <button onclick="copyText('${esc(h.entry)}')">Copy</button></div></div>`).join('');
+  renderSteps();
+}
+function renderSteps(){
+  const id=ST.identity, ac=ST.access, s=ST.service, ts=ST.tailscale;
+  const named = id.name && id.id && !String(id.name).includes('@@') && !String(id.id).includes('@@');
+  const reach = s.listening===true || ts.up;
+  const steps=[
+    [named,'Name your reflector (Name + ID above)'],
+    [ac.checkre!=null,'Choose who can connect'],
+    [reach,'Make it reachable — open the UDP port, or connect Tailscale'],
+    [s.active,'Reflector is running'],
+    [true,'Hand out your host-entry line (below) to your group'],
+  ];
+  $('#steps').innerHTML=steps.map(([done,txt])=>
+    `<li><span class="mk ${done?'done':''}"></span><span>${esc(txt)}</span></li>`).join('');
+}
+function fill(id,v){const el=document.getElementById(id);if(document.activeElement!==el)el.value=v;}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function copyText(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'));}
+
+async function setAccess(mode){
+  const {status,j}=await api('/api/access',{checkre:mode});
+  if(status===200){toast('Access updated');load();} else toast(j.err||'error');
+}
+async function addAllow(){
+  const el=$('#f_allow'), c=el.value.trim().toUpperCase();
+  $('#e_allow').textContent='';
+  if(!c)return;
+  const {status,j}=await api('/api/allow/add',{call:c});
+  if(status===200){el.value='';toast('Added');load();} else $('#e_allow').textContent=j.err||'error';
+}
+async function rmAllow(c){
+  const {status,j}=await api('/api/allow/remove',{call:c});
+  if(status===200){toast('Removed');load();} else toast(j.err||'error');
+}
+async function saveIdentity(){
+  $('#e_id').textContent='';
+  const body={name:$('#f_name').value.trim(),id:$('#f_id').value.trim(),
+    description:$('#f_desc').value.trim(),port:$('#f_port').value};
+  const {status,j}=await api('/api/identity',body);
+  if(status===200){toast('Saved — restart to apply');load();} else $('#e_id').textContent=j.err||'error';
+}
+async function restart(){
+  const {j}=await api('/api/restart',{});
+  toast(j.ok?'Reflector restarted':'Restart failed — check the service');
+  setTimeout(load,1200);
+}
+load(); setInterval(load,10000);
+</script>
+</body>
+</html>

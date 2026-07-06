@@ -78,14 +78,14 @@ editing:
 sudo systemctl restart ysf-reflector
 ```
 
-## What you must NOT do (legal)
+## The one legal thing to remember
 
-You **cannot encrypt or scramble** the audio to make it private — **47 CFR §97.113**
-prohibits obscuring the meaning of amateur transmissions. Privacy comes from
-**unlisted + access-restricted**, never from encryption. Everyone on the link must be a
-licensed ham using their own callsign, and must accept that a determined listener with
-the right radio *could* monitor the RF near any node. "Private" = *your group only can
-participate*, not *nobody can ever hear it*.
+If radios transmit over the air on your link, it's amateur radio and you **can't encrypt
+or scramble** the audio to hide it — 47 CFR §97.113 bars obscuring a transmission's
+meaning. Privacy here comes from **unlisted + access-restricted**, never encryption. And
+"private" means *only your group can participate*, not *nobody can ever hear the RF* — a
+listener near any node with the right radio still can. (Purely over IP, with no
+transmitter, none of this applies — it's just software talking.)
 
 ## Recommended private setup, in one breath
 

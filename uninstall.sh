@@ -21,12 +21,14 @@ PURGE=0
 [ "$(id -u)" -eq 0 ] || { echo "run as root (sudo ./uninstall.sh)" >&2; exit 1; }
 [ "${1:-}" = "--purge" ] && PURGE=1
 
-systemctl stop    ysf-reflector.service 2>/dev/null || true
-systemctl disable ysf-reflector.service 2>/dev/null || true
-rm -f "$UNIT"
+for svc in ysf-reflector-dashboard.service ysf-reflector.service; do
+  systemctl stop    "$svc" 2>/dev/null || true
+  systemctl disable "$svc" 2>/dev/null || true
+done
+rm -f "$UNIT" /etc/systemd/system/ysf-reflector-dashboard.service /etc/sudoers.d/ysf-reflector-dashboard
 systemctl daemon-reload
 rm -rf "$APP_DIR"
-echo "removed service + $APP_DIR"
+echo "removed reflector + dashboard services, sudoers rule, and $APP_DIR"
 
 if [ "$PURGE" -eq 1 ]; then
   rm -rf "$CONF_DIR" "$LOG_DIR"
